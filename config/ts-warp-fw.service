@@ -1,0 +1,14 @@
+[Unit]
+Description=ts-warp nftables redirect rules
+After=ts-warp.service
+Requires=ts-warp.service
+PartOf=ts-warp.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/ts-warp.nft
+ExecStop=/usr/sbin/nft delete table ip tswarp
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+# Proxy TCP from containers / pods. This traffic is "forwarded", so it hits
+# prerouting rather than output.
+#
+# Enable:  sudo install -m 0644 examples/forwarded.nft /etc/ts-warp.d/ && sudo systemctl restart ts-warp-fw
+# Disable: sudo rm /etc/ts-warp.d/forwarded.nft && sudo systemctl restart ts-warp-fw
+#
+# Explicitly set the subnets for things like docker (docker network inspect bridge), podman (podman network inspect podman), CNI (flannel, calico, cilium), pod CIDR.
+# E.g.,  Docker 172.17.0.0/16   Podman 10.88.0.0/16   Flannel 10.244.0.0/16   Calico 192.168.0.0/16
+add element ip tswarp forwarded { 172.17.0.0/16, 10.88.0.0/16, 10.244.0.0/16 }
+
+table ip tswarp {
+  chain prerouting {
+    type nat hook prerouting priority -110; policy accept;
+    ip saddr != @forwarded return
+    ip daddr @direct return
+    meta l4proto tcp redirect to :12345
+  }
+}

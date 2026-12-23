@@ -1,0 +1,28 @@
+table ip tswarp {
+  # Not proxied: loopback, private, link-local, multicast, reserved.
+  # Add internal IP ranges here.
+  set direct {
+    type ipv4_addr; flags interval
+    elements = { 0.0.0.0/8, 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12,
+                 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 }
+  }
+
+  # Subnets of forwarded (e.g., container/pod) traffic allowed to use ts-warp. Filled by /etc/ts-warp.d/*.nft (see examples/forwarded.nft).
+  set forwarded { type ipv4_addr; flags interval; }
+
+  # Host-originated traffic
+  chain output {
+    type nat hook output priority -100; policy accept;
+    meta skuid "alpaca" return          # Alpaca's own upstream traffic, avoids a loop
+    ip daddr @direct return
+    meta l4proto tcp redirect to :12345
+  }
+
+  # ts-warp listens on 0.0.0.0, filter out external traffic
+  chain input {
+    type filter hook input priority -10; policy accept;
+    tcp dport 12345 iifname != "lo" ip saddr != @forwarded drop
+  }
+}
+
+include "/etc/ts-warp.d/*.nft"

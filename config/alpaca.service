@@ -1,0 +1,13 @@
+[Unit]
+Description=Alpaca local PAC proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=alpaca
+ExecStart=/usr/local/bin/alpaca -l 127.0.0.1 -p 3128 -C @PAC_URL@
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
